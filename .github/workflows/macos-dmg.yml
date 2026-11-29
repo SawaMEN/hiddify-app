@@ -131,7 +131,7 @@ jobs:
         with:
           name: macos-dmg
           path: dist/VetrOFF-macOS-arm64.dmg
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
 
       - name: Upload native UI screenshot
@@ -140,4 +140,5 @@ jobs:
         with:
           name: macos-ui-screenshot
           path: ${{ runner.temp }}/macos-screenshots
+          retention-days: 1
           if-no-files-found: ignore
