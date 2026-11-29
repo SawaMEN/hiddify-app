@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_adaptive_title">Adaptive Connect</string>
+    <string name="native_adaptive_summary">Automatic switching between compatible profiles</string>
+    <string name="native_adaptive_running">Adaptive Connect is active</string>
+    <string name="native_adaptive_unavailable">Unavailable for the current connection or SDK</string>
+    <string name="native_adaptive_enable">Enable Adaptive Connect</string>
+    <string name="native_adaptive_selector">Selector tag</string>
+    <string name="native_adaptive_probe">HTTPS probe URL</string>
+    <string name="native_adaptive_help">Use your own HTTPS endpoint that returns 204. This feature requires a compatible experimental SDK and profiles.</string>
+</resources>

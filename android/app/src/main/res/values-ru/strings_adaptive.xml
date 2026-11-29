@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_adaptive_title">Адаптивное подключение</string>
+    <string name="native_adaptive_summary">Автопереключение между совместимыми профилями</string>
+    <string name="native_adaptive_running">Адаптивное подключение активно</string>
+    <string name="native_adaptive_unavailable">Недоступно для текущего подключения или SDK</string>
+    <string name="native_adaptive_enable">Включить адаптивное подключение</string>
+    <string name="native_adaptive_selector">Тег селектора</string>
+    <string name="native_adaptive_probe">Адрес HTTPS-проверки</string>
+    <string name="native_adaptive_help">Укажите свой HTTPS-адрес, который возвращает код 204. Нужны совместимые профили и экспериментальный SDK.</string>
+</resources>

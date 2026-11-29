@@ -130,6 +130,7 @@ fun NativeSettingsScreen(
         if (category == null || category == NativeSettingsCategory.VPN) SettingsSection(title = stringResource(R.string.native_settings_vpn)) {
             NativeSettingsLink(R.string.native_protection_title, R.drawable.native_shield, onOpenVpnProtection)
             NativeSettingsLink(R.string.native_connection_policy_title, R.drawable.native_shield, onOpenConnectionPolicy)
+            NativeAdaptiveConnectSetting()
             NativeSettingsLink(R.string.native_filters_title, R.drawable.native_shield, onOpenTrafficFilters)
             SettingSwitch(
                 title = stringResource(R.string.native_setting_proxy_only),

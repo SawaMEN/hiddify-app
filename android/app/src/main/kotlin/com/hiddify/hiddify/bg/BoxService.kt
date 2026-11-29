@@ -1,5 +1,6 @@
 package com.hiddify.hiddify.bg
 
+import com.hiddify.hiddify.nativecore.NativeAdaptiveConnect
 import com.hiddify.hiddify.nativecore.NativeCoreControl
 
 import android.app.Service
@@ -117,6 +118,20 @@ class BoxService(
 
         fun refreshConnectionPolicy() { coreOwner?.let { owner -> owner.serviceScope.launch { owner.startConnectionMonitor() } } }
 
+        fun refreshAdaptiveConnect() {
+            coreOwner?.let { owner ->
+                owner.serviceScope.launch {
+                    lifecycleMutex.withLock {
+                        if (coreOwner === owner && owner.status.value == Status.Started &&
+                            !owner.destroyed && !owner.stopRequested
+                        ) {
+                            owner.updateAdaptiveConnect()
+                        }
+                    }
+                }
+            }
+        }
+
         fun start() {
             val intent = Intent(Application.application, Settings.serviceClass()).putExtra("started_by_app", true)
             Settings.connectionDesired = true
@@ -193,6 +208,7 @@ class BoxService(
     private val startCancellation = com.hiddify.hiddify.nativeconnection.NativeStartupCancellationTask(serviceScope)
     @Volatile private var profilePreparationCancellation: com.hiddify.hiddify.nativeprofile.NativeProfileImportCancellation? = null
     @Volatile private var rootActive = false
+    private var adaptiveSession: NativeAdaptiveConnect.Session? = null
     private var rootMonitor: kotlinx.coroutines.Job? = null
 
     private suspend fun publishConnectionStatus(value: Status, @androidx.annotation.StringRes text: Int): Boolean =
@@ -523,6 +539,7 @@ class BoxService(
                 finishCancelledStart("cancelled while publishing connected state")
                 return
             }
+            updateAdaptiveConnect()
             notification.start()
             lastGoodProfile = Settings.activeConfigPath
             lastGoodOptions = Settings.configOptions
@@ -799,7 +816,23 @@ class BoxService(
         }
     }
 
+    private fun updateAdaptiveConnect() {
+        adaptiveSession?.close()
+        adaptiveSession = null
+        val preferences = NativeAdaptiveConnect.load(service)
+        if (!preferences.enabled) {
+            NativeAdaptiveConnect.stopped()
+        } else if (service is VPNService && !rootActive && Settings.startCoreAfterStartingService) {
+            adaptiveSession = NativeAdaptiveConnect.attach(preferences)
+        } else {
+            NativeAdaptiveConnect.unavailable()
+        }
+    }
+
     private suspend fun closeCore() {
+        adaptiveSession?.close()
+        adaptiveSession = null
+        NativeAdaptiveConnect.stopped()
         NativeVpnProcessDiagnostics.phase(NativeVpnProcessPhase.STOPPING_CORE)
         rootMonitor?.cancel(); rootMonitor = null
         try {

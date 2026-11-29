@@ -153,7 +153,22 @@ android {
 
 dependencies {
     implementation 'com.android.tools.build:apksig:9.4.1'
-    implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    def adaptiveCoreAar = providers.gradleProperty('adaptiveCoreAar').orNull
+    if (adaptiveCoreAar == null) {
+        implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
+    } else {
+        def experimentalAar = file(adaptiveCoreAar)
+        if (!experimentalAar.isFile() || !experimentalAar.name.endsWith('.aar')) {
+            throw new GradleException('adaptiveCoreAar must point to the experimental Android AAR')
+        }
+        implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'], exclude: ['hiddify-core.aar'])
+        debugImplementation files(experimentalAar)
+        def stableCore = fileTree(dir: 'libs', include: ['hiddify-core.aar'])
+        releaseImplementation stableCore
+        if (configurations.findByName('benchmarkImplementation') != null) {
+            add('benchmarkImplementation', stableCore)
+        }
+    }
 
     implementation 'com.google.code.gson:gson:2.14.0'
     implementation 'org.bouncycastle:bcprov-jdk18on:1.83'
