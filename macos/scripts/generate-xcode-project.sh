@@ -78,9 +78,16 @@ source = source.replace(
 app_marker = '        ENABLE_HARDENED_RUNTIME: YES\n        GENERATE_INFOPLIST_FILE: NO\n'
 if source.count(app_marker) != 1:
     raise SystemExit("Unexpected macOS app build settings")
+if os.environ.get("VETROFF_ADAPTIVE_CORE") == "1":
+    source = source.replace(
+        marker,
+        marker + '        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) VETROFF_ADAPTIVE_CORE"\n',
+        1,
+    )
+adaptive_flag = " VETROFF_ADAPTIVE_CORE" if os.environ.get("VETROFF_ADAPTIVE_CORE") == "1" else ""
 source = source.replace(
     app_marker,
-    '        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) VETROFF_NATIVE_CORE"\n' + app_marker,
+    f'        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) VETROFF_NATIVE_CORE{adaptive_flag}"\n' + app_marker,
     1,
 )
 pathlib.Path(sys.argv[2]).write_text(source, encoding="utf-8")

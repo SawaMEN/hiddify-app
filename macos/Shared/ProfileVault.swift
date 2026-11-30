@@ -118,6 +118,17 @@ enum ProfileVault {
         return text
     }
 
+    private static let adaptivePreferencesSlot = service + ".adaptive-connect"
+    private static let adaptivePreferencesID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+
+    static func adaptiveConnectPreferences() throws -> String {
+        try get(id: adaptivePreferencesID, slot: adaptivePreferencesSlot, bundle: .main)
+    }
+
+    static func saveAdaptiveConnectPreferences(_ content: String) throws {
+        try put(id: adaptivePreferencesID, content: content, slot: adaptivePreferencesSlot, bundle: .main)
+    }
+
     static func saveSubscriptionCache(id: UUID, source: String, bundle: Bundle = .main) throws {
         try put(id: id, content: source, slot: cacheService, bundle: bundle)
     }

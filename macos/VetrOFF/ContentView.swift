@@ -604,6 +604,9 @@ struct ContentView: View {
 
     private var settings: some View {
         VStack(spacing: 18) {
+            #if VETROFF_ADAPTIVE_CORE
+            ClientCard { AdaptiveConnectSettings() }
+            #endif
             ClientCard {
                 VStack(alignment: .leading, spacing: 16) {
                     Label("Запуск приложения", systemImage: "power").font(.headline)

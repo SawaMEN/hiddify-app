@@ -3,6 +3,9 @@ import Foundation
 
 #if canImport(HiddifyCore)
 import HiddifyCore
+#if VETROFF_ADAPTIVE_CORE
+import OSLog
+#endif
 
 /// The extension owns exactly one Go service and an ordered macOS settings
 /// teardown. No Flutter, helper daemon or per-packet Swift proxy is involved.
@@ -14,6 +17,10 @@ final class NativeTunnelEngine: @unchecked Sendable {
 
     // These fields are accessed ONLY from the serial worker queue.
     private var platform: CorePlatformInterface?
+    #if VETROFF_ADAPTIVE_CORE
+    private var adaptiveSession: MobileAdaptiveSession?
+    private let adaptiveLog = Logger(subsystem: "app.vetroff.client.macos", category: "AdaptiveConnect")
+    #endif
     private var settingsCoordinator: TunnelSettingsCoordinator?
     private var setupAttempted = false
     private var coreStopFailed = false
@@ -95,6 +102,19 @@ final class NativeTunnelEngine: @unchecked Sendable {
                     )
                 }
                 try lifecycle.didStart()
+                #if VETROFF_ADAPTIVE_CORE
+                if let preferences = try? AdaptiveConnectPreferences.load(),
+                   preferences.enabled, preferences.isValid {
+                    var adaptiveError: NSError?
+                    adaptiveSession = MobileAttachAdaptiveConnect(
+                        AdaptiveConnectPreferences.policyJSON, preferences.selector,
+                        preferences.probeURL, 30, false, false, &adaptiveError
+                    )
+                    if adaptiveSession == nil {
+                        adaptiveLog.warning("Adaptive Connect could not attach to the configured selector")
+                    }
+                }
+                #endif
                 finished.call(nil)
             } catch {
                 failedStart = (finished, error)
@@ -133,6 +153,10 @@ final class NativeTunnelEngine: @unchecked Sendable {
         coreStopFailed = false
         _ = lifecycle.requestStop()
 
+        #if VETROFF_ADAPTIVE_CORE
+        adaptiveSession?.close()
+        adaptiveSession = nil
+        #endif
         if setupAttempted {
             var error: NSError?
             if !MobileStop(&error) {
