@@ -148,7 +148,7 @@ final class NativeTunnelEngine: @unchecked Sendable {
 
     #if VETROFF_ADAPTIVE_CORE
     func adaptiveHistoryReply(_ command: AdaptiveHistoryCommand) -> Data? {
-        queue.sync {
+        queue.sync { () -> Data? in
             guard let adaptiveSession else { return nil }
             var error: NSError?
             if command == .clear {
