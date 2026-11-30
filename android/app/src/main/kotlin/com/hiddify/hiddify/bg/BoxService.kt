@@ -118,6 +118,18 @@ class BoxService(
 
         fun refreshConnectionPolicy() { coreOwner?.let { owner -> owner.serviceScope.launch { owner.startConnectionMonitor() } } }
 
+        fun requestAdaptiveHistory(clear: Boolean) {
+            coreOwner?.let { owner ->
+                owner.serviceScope.launch {
+                    lifecycleMutex.withLock {
+                        if (coreOwner === owner && owner.status.value == Status.Started && !owner.stopRequested) {
+                            owner.adaptiveSession?.updateHistory(clear)
+                        }
+                    }
+                }
+            }
+        }
+
         fun refreshAdaptiveConnect() {
             coreOwner?.let { owner ->
                 owner.serviceScope.launch {

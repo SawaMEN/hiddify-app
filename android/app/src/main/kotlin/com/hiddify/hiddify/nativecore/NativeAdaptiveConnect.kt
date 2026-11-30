@@ -5,9 +5,15 @@ import com.hiddify.core.mobile.Mobile
 import java.net.URI
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
 
 internal object NativeAdaptiveConnect {
-    data class Preferences(val enabled: Boolean = false, val selector: String = "", val probe: String = "") {
+    data class Preferences(
+        val enabled: Boolean = false,
+        val selector: String = "",
+        val probe: String = "",
+        val recordHistory: Boolean = false,
+    ) {
         fun valid(): Boolean {
             if (selector.isBlank() || selector != selector.trim()) return false
             val uri = try { URI(probe) } catch (_: java.net.URISyntaxException) { return false }
@@ -19,6 +25,10 @@ internal object NativeAdaptiveConnect {
     enum class Status { IDLE, ACTIVE, UNAVAILABLE }
     private val currentStatus = MutableStateFlow(Status.IDLE)
     val status = currentStatus.asStateFlow()
+    data class HistoryRow(val tag: String, val passed: Int, val failed: Int)
+    data class HistorySnapshot(val activeTag: String, val rows: List<HistoryRow>)
+    private val historySnapshot = MutableStateFlow<HistorySnapshot?>(null)
+    val history = historySnapshot.asStateFlow()
 
     private val attachMethod by lazy {
         try {
@@ -39,12 +49,18 @@ internal object NativeAdaptiveConnect {
         context.applicationContext.getSharedPreferences("local_adaptive_connect", Context.MODE_PRIVATE)
 
     fun load(context: Context): Preferences = preferences(context).let {
-        Preferences(it.getBoolean("enabled", false), it.getString("selector", "").orEmpty(), it.getString("probe", "").orEmpty())
+        Preferences(
+            it.getBoolean("enabled", false),
+            it.getString("selector", "").orEmpty(),
+            it.getString("probe", "").orEmpty(),
+            it.getBoolean("recordHistory", false),
+        )
     }
 
     fun save(context: Context, value: Preferences) {
         preferences(context).edit().putBoolean("enabled", value.enabled)
-            .putString("selector", value.selector).putString("probe", value.probe).apply()
+            .putString("selector", value.selector).putString("probe", value.probe)
+            .putBoolean("recordHistory", value.recordHistory).apply()
     }
 
     fun attach(value: Preferences): Session? {
@@ -59,7 +75,7 @@ internal object NativeAdaptiveConnect {
         }
         try {
             val policy = """{"version":1,"enabled":true,"failureThreshold":2,"recoveryThreshold":3,"cooldownSeconds":30,"maxAgeSeconds":90,"failback":false}"""
-            val handle = method.invoke(null, policy, value.selector, value.probe, 30, false, false)
+            val handle = method.invoke(null, policy, value.selector, value.probe, 30, false, value.recordHistory)
             if (handle != null) {
                 currentStatus.value = Status.ACTIVE
                 return Session(handle)
@@ -74,9 +90,35 @@ internal object NativeAdaptiveConnect {
     }
 
     fun unavailable() { currentStatus.value = Status.UNAVAILABLE }
-    fun stopped() { currentStatus.value = Status.IDLE }
+    fun stopped() {
+        historySnapshot.value = null
+        currentStatus.value = Status.IDLE
+    }
 
     class Session(private val handle: Any) {
+        fun updateHistory(clear: Boolean) {
+            try {
+                if (clear) handle.javaClass.getMethod("clearHistory").invoke(handle)
+                val raw = handle.javaClass.methods.first { it.name.equals("stateJSON", ignoreCase = true) && it.parameterCount == 0 }
+                    .invoke(handle) as String
+                val snapshot = JSONObject(raw)
+                if (snapshot.optInt("version") != 1) {
+                    historySnapshot.value = null
+                    return
+                }
+                val history = snapshot.optJSONObject("history")
+                val rows = history?.keys()?.asSequence()?.sorted()?.mapNotNull { key ->
+                    history.optJSONObject(key)?.let { HistoryRow(key, it.optInt("Passed"), it.optInt("Failed")) }
+                }?.toList().orEmpty()
+                historySnapshot.value = HistorySnapshot(snapshot.optString("activeTag"), rows)
+            } catch (_: Exception) {
+                historySnapshot.value = null
+            } catch (_: LinkageError) {
+                historySnapshot.value = null
+            }
+        }
+
+
         fun close() {
             try {
                 handle.javaClass.getMethod("close").invoke(handle)

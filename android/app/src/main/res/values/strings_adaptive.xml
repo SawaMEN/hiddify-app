@@ -8,4 +8,9 @@
     <string name="native_adaptive_selector">Selector tag</string>
     <string name="native_adaptive_probe">HTTPS probe URL</string>
     <string name="native_adaptive_help">Use your own HTTPS endpoint that returns 204. This feature requires a compatible experimental SDK and profiles.</string>
+    <string name="native_adaptive_history_opt_in">Record availability during the VPN session</string>
+    <string name="native_adaptive_history_refresh">Refresh</string>
+    <string name="native_adaptive_history_clear">Clear</string>
+    <string name="native_adaptive_history_active">Active profile: %1$s</string>
+    <string name="native_adaptive_history_row">%1$s · Passed: %2$d · Failed: %3$d</string>
 </resources>

@@ -8,4 +8,9 @@
     <string name="native_adaptive_selector">Тег селектора</string>
     <string name="native_adaptive_probe">Адрес HTTPS-проверки</string>
     <string name="native_adaptive_help">Укажите свой HTTPS-адрес, который возвращает код 204. Нужны совместимые профили и экспериментальный SDK.</string>
+    <string name="native_adaptive_history_opt_in">Хранить историю доступности до остановки VPN</string>
+    <string name="native_adaptive_history_refresh">Обновить</string>
+    <string name="native_adaptive_history_clear">Очистить</string>
+    <string name="native_adaptive_history_active">Активный профиль: %1$s</string>
+    <string name="native_adaptive_history_row">%1$s · Успешно: %2$d · Ошибок: %3$d</string>
 </resources>

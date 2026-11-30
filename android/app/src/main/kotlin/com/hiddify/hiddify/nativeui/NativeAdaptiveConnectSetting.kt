@@ -31,10 +31,12 @@ internal fun NativeAdaptiveConnectSetting() {
     if (!remember { NativeAdaptiveConnect.supported() }) return
     val context = LocalContext.current
     val status by NativeAdaptiveConnect.status.collectAsState()
+    val history by NativeAdaptiveConnect.history.collectAsState()
     var open by rememberSaveable { mutableStateOf(false) }
     var enabled by rememberSaveable { mutableStateOf(false) }
     var selector by rememberSaveable { mutableStateOf("") }
     var probe by rememberSaveable { mutableStateOf("") }
+    var recordHistory by rememberSaveable { mutableStateOf(false) }
     val summary = when (status) {
         NativeAdaptiveConnect.Status.IDLE -> R.string.native_adaptive_summary
         NativeAdaptiveConnect.Status.ACTIVE -> R.string.native_adaptive_running
@@ -48,13 +50,15 @@ internal fun NativeAdaptiveConnectSetting() {
             enabled = saved.enabled
             selector = saved.selector
             probe = saved.probe
+            recordHistory = saved.recordHistory
+            if (saved.recordHistory) BoxService.requestAdaptiveHistory(clear = false)
             open = true
         },
         summary,
     )
     if (!open) return
 
-    val value = NativeAdaptiveConnect.Preferences(enabled, selector.trim(), probe.trim())
+    val value = NativeAdaptiveConnect.Preferences(enabled, selector.trim(), probe.trim(), recordHistory)
     AlertDialog(
         onDismissRequest = { open = false },
         title = { Text(stringResource(R.string.native_adaptive_title)) },
@@ -80,6 +84,30 @@ internal fun NativeAdaptiveConnectSetting() {
                     label = { Text(stringResource(R.string.native_adaptive_probe)) },
                 )
                 Text(stringResource(R.string.native_adaptive_help))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.native_adaptive_history_opt_in), Modifier.weight(1f))
+                    Switch(checked = recordHistory, onCheckedChange = { recordHistory = it })
+                }
+                if (status == NativeAdaptiveConnect.Status.ACTIVE && recordHistory) {
+                    Row {
+                        NativeTextButton(onClick = { BoxService.requestAdaptiveHistory(clear = false) }) {
+                            Text(stringResource(R.string.native_adaptive_history_refresh))
+                        }
+                        NativeTextButton(onClick = { BoxService.requestAdaptiveHistory(clear = true) }) {
+                            Text(stringResource(R.string.native_adaptive_history_clear))
+                        }
+                    }
+                    history?.let { snapshot ->
+                        Text(stringResource(R.string.native_adaptive_history_active, snapshot.activeTag))
+                        snapshot.rows.forEach { row ->
+                            Text(stringResource(R.string.native_adaptive_history_row, row.tag, row.passed, row.failed))
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
