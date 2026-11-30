@@ -154,8 +154,8 @@ final class NativeTunnelEngine: @unchecked Sendable {
             if command == .clear {
                 return adaptiveSession.clearHistory(&error) ? Data() : nil
             }
-            let raw = adaptiveSession.stateJSON(&error)
-            guard error == nil,
+            let raw: String? = adaptiveSession.stateJSON(&error)
+            guard error == nil, let raw,
                   let snapshot = try? JSONDecoder().decode(AdaptiveHistorySnapshot.self, from: Data(raw.utf8)),
                   snapshot.version == 1 else { return nil }
             return try? JSONEncoder().encode(snapshot)
