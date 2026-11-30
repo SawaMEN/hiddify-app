@@ -150,10 +150,15 @@ final class NativeTunnelEngine: @unchecked Sendable {
     func adaptiveHistoryReply(_ command: AdaptiveHistoryCommand) -> Data? {
         queue.sync { () -> Data? in
             guard let adaptiveSession else { return nil }
-            var error: NSError?
             if command == .clear {
-                return adaptiveSession.clearHistory(&error) ? Data() : nil
+                do {
+                    try adaptiveSession.clearHistory()
+                    return Data()
+                } catch {
+                    return nil
+                }
             }
+            var error: NSError?
             let raw: String? = adaptiveSession.stateJSON(&error)
             guard error == nil, let raw,
                   let snapshot = try? JSONDecoder().decode(AdaptiveHistorySnapshot.self, from: Data(raw.utf8)),
