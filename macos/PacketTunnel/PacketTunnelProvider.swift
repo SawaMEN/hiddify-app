@@ -46,6 +46,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         _ messageData: Data,
         completionHandler: ((Data?) -> Void)?
     ) {
+        #if VETROFF_ADAPTIVE_CORE && canImport(HiddifyCore)
+        if let command = AdaptiveHistoryCommand(data: messageData) {
+            completionHandler?(core.adaptiveHistoryReply(command))
+            return
+        }
+        #endif
         guard TunnelDiagnosticsProtocol.accepts(messageData) else {
             completionHandler?(nil)
             return

@@ -692,6 +692,25 @@ struct ContentView: View {
                 Divider()
                 Text(vpn.diagnosticMessage).font(.callout).textSelection(.enabled)
                 Button("Запросить состояние расширения") { vpn.queryTunnelDiagnostics() }.disabled(!vpn.canStop)
+                #if VETROFF_ADAPTIVE_CORE
+                Label("История адаптивного подключения", systemImage: "clock").font(.headline)
+                HStack {
+                    Button("Обновить историю") { vpn.requestAdaptiveHistory(.snapshot) }
+                    Button("Очистить историю") { vpn.requestAdaptiveHistory(.clear) }
+                }
+                .disabled(vpn.status != .connected)
+                if let message = vpn.adaptiveHistoryMessage { Text(message).font(.caption) }
+                if let snapshot = vpn.adaptiveHistory {
+                    LabeledContent("Активный профиль", value: snapshot.activeTag)
+                    if let history = snapshot.history {
+                        ForEach(history.keys.sorted(), id: \.self) { tag in
+                            if let sample = history[tag] {
+                                LabeledContent(tag, value: "Успешно: \(sample.passed), ошибок: \(sample.failed)")
+                            }
+                        }
+                    }
+                }
+                #endif
                 Text("Статус подключения получен от macOS. Доступность TCP-порта не подтверждает передачу трафика через VPN.")
                     .font(.caption).foregroundStyle(.secondary)
                 Divider()

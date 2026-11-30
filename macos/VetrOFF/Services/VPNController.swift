@@ -18,6 +18,40 @@ final class VPNController {
     var errorMessage: String?
     private(set) var diagnosticMessage = "Статус ядра не запрашивался."
 
+    #if VETROFF_ADAPTIVE_CORE
+    private(set) var adaptiveHistory: AdaptiveHistorySnapshot?
+    private(set) var adaptiveHistoryMessage: String?
+    @ObservationIgnored private var adaptiveHistoryRequest: UUID?
+
+    func requestAdaptiveHistory(_ command: AdaptiveHistoryCommand) {
+        guard status == .connected, let session = manager?.connection as? NETunnelProviderSession else { return }
+        let request = UUID()
+        adaptiveHistoryRequest = request
+        do {
+            try session.sendProviderMessage(command.data) { [weak self] data in
+                let snapshot = data.flatMap { try? JSONDecoder().decode(AdaptiveHistorySnapshot.self, from: $0) }
+                Task { @MainActor [weak self] in
+                    guard let self, self.status == .connected, self.adaptiveHistoryRequest == request else { return }
+                    self.adaptiveHistoryRequest = nil
+                    if command == .clear && data == Data() {
+                        self.adaptiveHistory = nil
+                        self.adaptiveHistoryMessage = "История очищена."
+                    } else if let snapshot, snapshot.version == 1 {
+                        self.adaptiveHistory = snapshot
+                        self.adaptiveHistoryMessage = snapshot.history?.isEmpty == false ? nil : "История пуста или отключена."
+                    } else {
+                        self.adaptiveHistory = nil
+                        self.adaptiveHistoryMessage = "Сессия адаптивного подключения недоступна."
+                    }
+                }
+            }
+        } catch {
+            adaptiveHistoryRequest = nil
+            adaptiveHistoryMessage = error.localizedDescription
+        }
+    }
+    #endif
+
     @ObservationIgnored private var manager: NETunnelProviderManager?
     @ObservationIgnored private var statusObserver: NSObjectProtocol?
 
@@ -212,6 +246,13 @@ final class VPNController {
         let next = manager?.connection.status ?? .invalid
         let changed = next != status
         status = next
+        #if VETROFF_ADAPTIVE_CORE
+        if next != .connected {
+            adaptiveHistory = nil
+            adaptiveHistoryMessage = nil
+            adaptiveHistoryRequest = nil
+        }
+        #endif
         connectedAt = manager?.connection.connectedDate
         if changed {
             events.append(VPNEvent(date: Date(), message: statusText))

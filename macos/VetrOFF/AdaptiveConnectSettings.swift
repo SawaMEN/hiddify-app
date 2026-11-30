@@ -13,6 +13,10 @@ struct AdaptiveConnectSettings: View {
                 TextField("Тег селектора", text: $preferences.selector)
                 TextField("Адрес HTTPS-проверки", text: $preferences.probeURL)
                 Text("Укажите свой HTTPS-адрес, который возвращает HTTP 204.").font(.caption)
+                Toggle("Хранить историю доступности до остановки VPN", isOn: Binding(
+                    get: { preferences.recordHistory ?? false },
+                    set: { preferences.recordHistory = $0 }
+                ))
             }
             Button("Сохранить") {
                 do {

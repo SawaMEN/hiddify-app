@@ -2,6 +2,7 @@ import Foundation
 
 struct AdaptiveConnectPreferences: Codable, Sendable {
     var enabled = false
+    var recordHistory: Bool?
     var selector = ""
     var probeURL = ""
 

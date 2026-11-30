@@ -108,7 +108,7 @@ final class NativeTunnelEngine: @unchecked Sendable {
                     var adaptiveError: NSError?
                     adaptiveSession = MobileAttachAdaptiveConnect(
                         AdaptiveConnectPreferences.policyJSON, preferences.selector,
-                        preferences.probeURL, 30, false, false, &adaptiveError
+                        preferences.probeURL, 30, false, preferences.recordHistory ?? false, &adaptiveError
                     )
                     if adaptiveSession == nil {
                         adaptiveLog.warning("Adaptive Connect could not attach to the configured selector")
@@ -145,6 +145,23 @@ final class NativeTunnelEngine: @unchecked Sendable {
             }
         }
     }
+
+    #if VETROFF_ADAPTIVE_CORE
+    func adaptiveHistoryReply(_ command: AdaptiveHistoryCommand) -> Data? {
+        queue.sync {
+            guard let adaptiveSession else { return nil }
+            var error: NSError?
+            if command == .clear {
+                return adaptiveSession.clearHistory(&error) ? Data() : nil
+            }
+            let raw = adaptiveSession.stateJSON(&error)
+            guard error == nil,
+                  let snapshot = try? JSONDecoder().decode(AdaptiveHistorySnapshot.self, from: Data(raw.utf8)),
+                  snapshot.version == 1 else { return nil }
+            return try? JSONEncoder().encode(snapshot)
+        }
+    }
+    #endif
 
     private func beginTeardown() {
         guard !teardownInProgress else { return }
