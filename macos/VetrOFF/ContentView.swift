@@ -677,6 +677,43 @@ struct ContentView: View {
         }
     }
 
+    #if VETROFF_ADAPTIVE_CORE
+    @State private var connectivityHost = ""
+    @State private var connectivityResolverIP = ""
+    @State private var connectivityResolverName = ""
+    @State private var connectivityConsent = false
+
+    private var adaptiveConnectivity: some View {
+        let request = AdaptiveConnectivityRequest(host: connectivityHost, resolverIP: connectivityResolverIP,
+                                                  resolverName: connectivityResolverName, consent: connectivityConsent)
+        return VStack(alignment: .leading, spacing: 8) {
+            Label("Проверка соединения через VPN", systemImage: "network").font(.headline)
+            TextField("Домен тестового сервера", text: $connectivityHost)
+            TextField("IP DNS-over-TLS", text: $connectivityResolverIP)
+            TextField("Имя DNS-over-TLS в сертификате", text: $connectivityResolverName)
+            Toggle("Я разрешаю проверку указанного тестового сервера", isOn: $connectivityConsent)
+            HStack {
+                Button("Проверить") {
+                    vpn.checkAdaptiveConnectivity(request)
+                    connectivityConsent = false
+                }
+                .disabled(!request.isValid || vpn.status != .connected || vpn.connectivityRequest != nil)
+                if let report = vpn.connectivityReport {
+                    Button("Сохранить JSON…") {
+                        let panel = NSSavePanel()
+                        panel.allowedContentTypes = [.json]
+                        panel.nameFieldStringValue = "VetrOFF-connectivity.json"
+                        guard panel.runModal() == .OK, let url = panel.url else { return }
+                        do { try report.write(to: url, options: .atomic) }
+                        catch { showMessage = error.localizedDescription }
+                    }
+                }
+            }
+            if let message = vpn.connectivityMessage { Text(message).font(.caption) }
+        }
+    }
+    #endif
+
     private var diagnostics: some View {
         ClientCard {
             VStack(alignment: .leading, spacing: 16) {
@@ -693,6 +730,8 @@ struct ContentView: View {
                 Text(vpn.diagnosticMessage).font(.callout).textSelection(.enabled)
                 Button("Запросить состояние расширения") { vpn.queryTunnelDiagnostics() }.disabled(!vpn.canStop)
                 #if VETROFF_ADAPTIVE_CORE
+                adaptiveConnectivity
+                Divider()
                 Label("История адаптивного подключения", systemImage: "clock").font(.headline)
                 HStack {
                     Button("Обновить историю") { vpn.requestAdaptiveHistory(.snapshot) }

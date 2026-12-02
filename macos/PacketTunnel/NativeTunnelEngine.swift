@@ -19,6 +19,7 @@ final class NativeTunnelEngine: @unchecked Sendable {
     private var platform: CorePlatformInterface?
     #if VETROFF_ADAPTIVE_CORE
     private var adaptiveSession: MobileAdaptiveSession?
+    private let adaptiveDiagnosticsQueue = DispatchQueue(label: "app.vetroff.client.macos.connectivity")
     private let adaptiveLog = Logger(subsystem: "app.vetroff.client.macos", category: "AdaptiveConnect")
     #endif
     private var settingsCoordinator: TunnelSettingsCoordinator?
@@ -165,6 +166,30 @@ final class NativeTunnelEngine: @unchecked Sendable {
                   snapshot.version == 1 else { return nil }
             return try? JSONEncoder().encode(snapshot)
         }
+    }
+
+    func checkAdaptiveConnectivity(_ request: AdaptiveConnectivityRequest, completion: @escaping (Data?) -> Void) {
+        // The Go diagnostic can block. Keep the lifecycle queue free for stop,
+        // which cancels the attachment context and retires the session.
+        let task = DispatchWorkItem { [self] in
+            guard let session = queue.sync(execute: { adaptiveSession }) else {
+                completion(nil)
+                return
+            }
+            var error: NSError?
+            let raw: String? = session.checkConnectivityJSON(
+                request.host, resolverIP: request.resolverIP, resolverName: request.resolverName,
+                consent: request.consent, error: &error
+            )
+            let current = queue.sync { adaptiveSession === session }
+            guard current, error == nil, let raw else {
+                completion(nil)
+                return
+            }
+            let data = Data(raw.utf8)
+            completion(AdaptiveConnectivityReport.decode(data) == nil ? nil : data)
+        }
+        adaptiveDiagnosticsQueue.async(execute: task)
     }
     #endif
 

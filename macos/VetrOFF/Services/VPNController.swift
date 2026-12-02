@@ -22,6 +22,35 @@ final class VPNController {
     private(set) var adaptiveHistory: AdaptiveHistorySnapshot?
     private(set) var adaptiveHistoryMessage: String?
     @ObservationIgnored private var adaptiveHistoryRequest: UUID?
+    private(set) var connectivityMessage: String?
+    private(set) var connectivityReport: Data?
+    private(set) var connectivityRequest: UUID?
+
+    func checkAdaptiveConnectivity(_ request: AdaptiveConnectivityRequest) {
+        guard connectivityRequest == nil, request.isValid, status == .connected,
+              let session = manager?.connection as? NETunnelProviderSession else { return }
+        let id = UUID()
+        connectivityRequest = id
+        connectivityReport = nil
+        connectivityMessage = "Проверка соединения через VPN…"
+        do {
+            try session.sendProviderMessage(request.encode()) { [weak self] data in
+                Task { @MainActor [weak self] in
+                    guard let self, self.connectivityRequest == id else { return }
+                    self.connectivityRequest = nil
+                    guard let data, let report = AdaptiveConnectivityReport.decode(data) else {
+                        self.connectivityMessage = "Проверка недоступна. Проверьте настройки и повторите через минуту."
+                        return
+                    }
+                    self.connectivityReport = data
+                    self.connectivityMessage = report.complete ? "Отчёт готов." : "Готов неполный отчёт."
+                }
+            }
+        } catch {
+            connectivityRequest = nil
+            connectivityMessage = "Не удалось отправить запрос расширению VPN."
+        }
+    }
 
     func requestAdaptiveHistory(_ command: AdaptiveHistoryCommand) {
         guard status == .connected, let session = manager?.connection as? NETunnelProviderSession else { return }
@@ -251,6 +280,9 @@ final class VPNController {
             adaptiveHistory = nil
             adaptiveHistoryMessage = nil
             adaptiveHistoryRequest = nil
+            connectivityRequest = nil
+            connectivityReport = nil
+            connectivityMessage = nil
         }
         #endif
         connectedAt = manager?.connection.connectedDate

@@ -3,6 +3,22 @@ import XCTest
 @testable import VetrOFF
 
 final class AdaptiveHistoryProtocolTests: XCTestCase {
+    func testConnectivityMessagesRequireConsentAndCorrectScope() throws {
+        let request = AdaptiveConnectivityRequest(host: " owned.example ", resolverIP: "1.1.1.1",
+                                                  resolverName: "RESOLVER.EXAMPLE", consent: true)
+        let data = try request.encode()
+        XCTAssertEqual(AdaptiveConnectivityRequest.decode(data)?.host, "owned.example")
+        XCTAssertEqual(AdaptiveConnectivityRequest.decode(data)?.resolverName, "resolver.example")
+        XCTAssertNil(AdaptiveHistoryCommand(data: data))
+        let refused = AdaptiveConnectivityRequest(host: request.host, resolverIP: request.resolverIP,
+                                                  resolverName: request.resolverName, consent: false)
+        XCTAssertNil(AdaptiveConnectivityRequest.decode(try refused.encode()))
+        let report = #"{"version":1,"kind":"connectivity","scope":"client-tunnel","complete":false}"#
+        XCTAssertEqual(AdaptiveConnectivityReport.decode(Data(report.utf8))?.complete, false)
+        XCTAssertNil(AdaptiveConnectivityReport.decode(Data(report.replacingOccurrences(
+            of: "client-tunnel", with: "client-physical").utf8)))
+    }
+
     func testCommandDecodingRequiresExactMessage() {
         XCTAssertEqual(AdaptiveHistoryCommand(data: AdaptiveHistoryCommand.snapshot.data), .snapshot)
         XCTAssertEqual(AdaptiveHistoryCommand(data: AdaptiveHistoryCommand.clear.data), .clear)

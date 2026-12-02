@@ -51,6 +51,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             completionHandler?(core.adaptiveHistoryReply(command))
             return
         }
+        if let request = AdaptiveConnectivityRequest.decode(messageData), let completionHandler {
+            core.checkAdaptiveConnectivity(request, completion: completionHandler)
+            return
+        }
         #endif
         guard TunnelDiagnosticsProtocol.accepts(messageData) else {
             completionHandler?(nil)
