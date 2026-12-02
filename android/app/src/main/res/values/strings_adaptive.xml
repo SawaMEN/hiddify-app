@@ -13,4 +13,17 @@
     <string name="native_adaptive_history_clear">Clear</string>
     <string name="native_adaptive_history_active">Active profile: %1$s</string>
     <string name="native_adaptive_history_row">%1$s · Passed: %2$d · Failed: %3$d</string>
+    <string name="native_connectivity_title">Check connectivity through the VPN</string>
+    <string name="native_connectivity_host">Test server hostname</string>
+    <string name="native_connectivity_dns_ip">DNS-over-TLS IP address</string>
+    <string name="native_connectivity_dns_name">DNS-over-TLS certificate hostname</string>
+    <string name="native_connectivity_consent">I authorize a check of this test server</string>
+    <string name="native_connectivity_check">Run check</string>
+    <string name="native_connectivity_running">Checking…</string>
+    <string name="native_connectivity_export">Save JSON…</string>
+    <string name="native_connectivity_ready">Report ready.</string>
+    <string name="native_connectivity_partial">Partial report ready.</string>
+    <string name="native_connectivity_failed">Check unavailable. Verify the settings and try again in a minute.</string>
+    <string name="native_connectivity_saved">Report saved.</string>
+    <string name="native_connectivity_save_failed">Could not save the report.</string>
 </resources>

@@ -130,6 +130,23 @@ class BoxService(
             }
         }
 
+        internal suspend fun checkAdaptiveConnectivity(
+            host: String, resolverIP: String, resolverName: String,
+        ): NativeAdaptiveConnect.ConnectivityReport? {
+            val owner = coreOwner ?: return null
+            val session = lifecycleMutex.withLock {
+                owner.adaptiveSession.takeIf {
+                    coreOwner === owner && owner.status.value == Status.Started && !owner.stopRequested
+                }
+            } ?: return null
+            // Stop and reload must be allowed to acquire the lifecycle lock
+            // and cancel the attached Core while the network check is in progress.
+            val report = withContext(Dispatchers.IO) { session.checkConnectivity(host, resolverIP, resolverName) }
+            return lifecycleMutex.withLock {
+                report.takeIf { coreOwner === owner && owner.adaptiveSession === session && !owner.stopRequested }
+            }
+        }
+
         fun refreshAdaptiveConnect() {
             coreOwner?.let { owner ->
                 owner.serviceScope.launch {

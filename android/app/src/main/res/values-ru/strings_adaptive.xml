@@ -13,4 +13,17 @@
     <string name="native_adaptive_history_clear">Очистить</string>
     <string name="native_adaptive_history_active">Активный профиль: %1$s</string>
     <string name="native_adaptive_history_row">%1$s · Успешно: %2$d · Ошибок: %3$d</string>
+    <string name="native_connectivity_title">Проверка соединения через VPN</string>
+    <string name="native_connectivity_host">Домен тестового сервера</string>
+    <string name="native_connectivity_dns_ip">IP DNS-over-TLS</string>
+    <string name="native_connectivity_dns_name">Имя DNS-over-TLS в сертификате</string>
+    <string name="native_connectivity_consent">Я разрешаю проверку этого тестового сервера</string>
+    <string name="native_connectivity_check">Проверить</string>
+    <string name="native_connectivity_running">Проверка…</string>
+    <string name="native_connectivity_export">Сохранить JSON…</string>
+    <string name="native_connectivity_ready">Отчёт готов.</string>
+    <string name="native_connectivity_partial">Готов неполный отчёт.</string>
+    <string name="native_connectivity_failed">Проверка недоступна. Проверьте настройки и повторите через минуту.</string>
+    <string name="native_connectivity_saved">Отчёт сохранён.</string>
+    <string name="native_connectivity_save_failed">Не удалось сохранить отчёт.</string>
 </resources>

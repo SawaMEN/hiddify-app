@@ -30,6 +30,8 @@ internal object NativeAdaptiveConnect {
     private val historySnapshot = MutableStateFlow<HistorySnapshot?>(null)
     val history = historySnapshot.asStateFlow()
 
+    data class ConnectivityReport(val json: String, val complete: Boolean)
+
     private val attachMethod by lazy {
         try {
             Mobile::class.java.getMethod(
@@ -96,6 +98,27 @@ internal object NativeAdaptiveConnect {
     }
 
     class Session(private val handle: Any) {
+        fun checkConnectivity(host: String, resolverIP: String, resolverName: String): ConnectivityReport? {
+            return try {
+                val method = handle.javaClass.getMethod(
+                    "checkConnectivityJSON", String::class.java, String::class.java,
+                    String::class.java, Boolean::class.javaPrimitiveType!!,
+                )
+                val raw = method.invoke(handle, host, resolverIP, resolverName, true) as? String ?: return null
+                if (raw.toByteArray(Charsets.UTF_8).size > 65536) return null
+                val report = JSONObject(raw)
+                val complete = report.opt("complete") as? Boolean ?: return null
+                if (report.optInt("version") != 1 || report.optString("kind") != "connectivity" ||
+                    report.optString("scope") != "client-tunnel"
+                ) return null
+                ConnectivityReport(raw, complete)
+            } catch (_: Exception) {
+                null
+            } catch (_: LinkageError) {
+                null
+            }
+        }
+
         fun updateHistory(clear: Boolean) {
             try {
                 if (clear) handle.javaClass.getMethod("clearHistory").invoke(handle)
